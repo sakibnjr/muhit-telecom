@@ -2,14 +2,13 @@
 
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
   type FormEvent,
 } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Search, X } from "lucide-react";
-import { productsData } from "@/_data/products";
+import type { Product } from "@/_types";
 import { MobileSearchResults } from "@/_components/layout/MobileSearchResults";
 import { useHistoryClose } from "@/lib/useHistoryClose";
 
@@ -23,6 +22,7 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [matchingProducts, setMatchingProducts] = useState<Product[]>([]);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -42,19 +42,28 @@ export function MobileSearchModal({ isOpen, onClose }: MobileSearchModalProps) {
     }
   }, [isOpen]);
 
-  const matchingProducts = useMemo(() => {
-    if (!debouncedQuery) return [];
-    const q = debouncedQuery.toLowerCase();
-    return productsData
-      .filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          (p.title_bn && p.title_bn.toLowerCase().includes(q)) ||
-          p.brand.toLowerCase().includes(q) ||
-          p.tags.some((t) => t.toLowerCase().includes(q)),
-      )
-      .slice(0, 8);
-  }, [debouncedQuery]);
+  useEffect(() => {
+    if (!isOpen || !debouncedQuery) {
+      setMatchingProducts([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    fetch(
+      `/api/products?q=${encodeURIComponent(debouncedQuery)}&limit=8`,
+      { signal: controller.signal, cache: "no-store" },
+    )
+      .then((res) => (res.ok ? res.json() : { products: [] }))
+      .then((data: { products?: Product[] }) => {
+        setMatchingProducts(Array.isArray(data.products) ? data.products : []);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setMatchingProducts([]);
+      });
+
+    return () => controller.abort();
+  }, [isOpen, debouncedQuery]);
 
   const { goBack, markNavigating } = useHistoryClose(isOpen, onClose);
 

@@ -11,8 +11,7 @@ import {
   Keyboard,
 } from "swiper/modules";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { SlideItem } from "@/_components/sections/SlideItem";
-import { heroSlides as slides } from "@/_data/heroSlides";
+import { SlideItem, type SlideData } from "@/_components/sections/SlideItem";
 import "swiper/css";
 import "swiper/css/navigation";
 import "swiper/css/pagination";
@@ -24,7 +23,7 @@ const subscribeMotion = (callback: () => void) => {
 };
 const emptySubscribe = () => () => {};
 
-export function HeroSlider() {
+export function HeroSlider({ slides }: { slides: SlideData[] }) {
   const instance = useRef<SwiperInstance | null>(null);
   const previousButton = useRef<HTMLButtonElement>(null);
   const nextButton = useRef<HTMLButtonElement>(null);
@@ -60,6 +59,8 @@ export function HeroSlider() {
     }
   }, [mounted]);
 
+  if (slides.length === 0) return null;
+
   return (
     <div
       role="region"
@@ -86,7 +87,7 @@ export function HeroSlider() {
                 }
           }
           speed={reducedMotion ? 0 : 500}
-          loop
+          loop={slides.length > 1}
           keyboard={{ enabled: true, onlyInViewport: true }}
           navigation={{ prevEl: ".hero-btn-prev", nextEl: ".hero-btn-next" }}
           pagination={{

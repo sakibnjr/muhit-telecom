@@ -1,51 +1,105 @@
 'use client';
 
-import { useState, useMemo, useSyncExternalStore } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
+import Image from 'next/image';
 import { Star, ShieldCheck, MessageSquarePlus, MessageSquare } from 'lucide-react';
 import type { Product } from '@/_types';
 import { Button } from '@/_ui/button';
+import { supabase } from '@/lib/supabase';
 import { ProductReviewForm } from './ProductReviewForm';
 
 interface ReviewItem {
   id: string;
   name: string;
+  avatarUrl?: string;
   rating: number;
-  date: string;
+  createdAt?: string;
+  date?: string;
   comment: string;
   verified: boolean;
 }
 
-function subscribe(callback: () => void) {
-  window.addEventListener('storage', callback);
-  window.addEventListener('muhit_reviews_updated', callback);
-  return () => {
-    window.removeEventListener('storage', callback);
-    window.removeEventListener('muhit_reviews_updated', callback);
-  };
+function formatReviewDate(rev: ReviewItem): string {
+  if (rev.date) return rev.date;
+  if (!rev.createdAt) return 'Recently';
+  const parsed = new Date(rev.createdAt);
+  if (Number.isNaN(parsed.getTime())) return 'Recently';
+  return parsed.toLocaleDateString('en-GB', { dateStyle: 'medium' });
 }
 
-export function ProductReviewsSection({ product }: { product: Product }) {
+export function ProductReviewsSection({
+  product,
+  embedded = false,
+}: {
+  product: Product;
+  embedded?: boolean;
+}) {
   const [showForm, setShowForm] = useState(false);
+  const [reviews, setReviews] = useState<ReviewItem[]>([]);
+  const [loading, setLoading] = useState(true);
 
-  const rawReviews = useSyncExternalStore(
-    subscribe,
-    () => (typeof window !== 'undefined' ? localStorage.getItem(`muhit_reviews_${product.slug}`) || '[]' : '[]'),
-    () => '[]'
-  );
+  const loadReviews = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/product-reviews?slug=${encodeURIComponent(product.slug)}`, {
+        cache: 'no-store',
+      });
+      if (!res.ok) return;
+      const data = (await res.json()) as { reviews?: ReviewItem[] };
+      if (Array.isArray(data.reviews)) {
+        setReviews(data.reviews);
+      }
+    } catch {
+      // Keep existing state if offline
+    } finally {
+      setLoading(false);
+    }
+  }, [product.slug]);
 
-  const reviews: ReviewItem[] = useMemo(() => {
-    try { return JSON.parse(rawReviews); } catch { return []; }
-  }, [rawReviews]);
+  useEffect(() => {
+    void loadReviews();
+    const onUpdated = () => {
+      void loadReviews();
+    };
+    window.addEventListener('muhit_product_reviews_updated', onUpdated);
+    return () => {
+      window.removeEventListener('muhit_product_reviews_updated', onUpdated);
+    };
+  }, [loadReviews]);
 
-  const handleNewReview = (newRev: { name: string; rating: number; comment: string }) => {
-    const entry: ReviewItem = { id: `rev-${Date.now()}`, name: newRev.name, rating: newRev.rating, date: 'Just now', comment: newRev.comment, verified: true };
-    localStorage.setItem(`muhit_reviews_${product.slug}`, JSON.stringify([entry, ...reviews]));
-    window.dispatchEvent(new Event('muhit_reviews_updated'));
+  const handleNewReview = async (newRev: { name: string; rating: number; comment: string }) => {
+    const { data: { session } } = await supabase.auth.getSession();
+    const token = session?.access_token;
+    if (!token) {
+      throw new Error('Please sign in with Google to submit a review.');
+    }
+
+    const res = await fetch('/api/product-reviews', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify({
+        productId: product.id,
+        productSlug: product.slug,
+        productTitle: product.title,
+        rating: newRev.rating,
+        comment: newRev.comment,
+      }),
+    });
+
+    const data = (await res.json().catch(() => ({}))) as { review?: ReviewItem; error?: string };
+    if (!res.ok || !data.review) {
+      throw new Error(data.error || 'Failed to save review.');
+    }
+
+    setReviews((prev) => [data.review!, ...prev]);
+    window.dispatchEvent(new CustomEvent('muhit_product_reviews_updated', { detail: { slug: product.slug } }));
     setShowForm(false);
   };
 
   const totalReviews = reviews.length;
-  const averageRating = totalReviews > 0 ? (reviews.reduce((acc, r) => acc + r.rating, 0) / totalReviews) : 0;
+  const averageRating = totalReviews > 0 ? reviews.reduce((acc, r) => acc + r.rating, 0) / totalReviews : 0;
 
   const distribution = useMemo(() => {
     if (totalReviews === 0) return [];
@@ -57,7 +111,14 @@ export function ProductReviewsSection({ product }: { product: Product }) {
   }, [reviews, totalReviews]);
 
   return (
-    <section id="reviews" className="mt-12 rounded-2xl border border-border/80 bg-card p-5 sm:p-8 shadow-xs scroll-mt-24">
+    <section
+      id={embedded ? undefined : 'reviews'}
+      className={
+        embedded
+          ? ''
+          : 'mt-12 rounded-2xl border border-border/80 bg-card p-5 sm:p-8 shadow-xs scroll-mt-24'
+      }
+    >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-border/60 pb-6">
         <div>
           <h2 className="text-xl font-bold text-foreground sm:text-2xl">Customer Ratings & Reviews</h2>
@@ -84,7 +145,11 @@ export function ProductReviewsSection({ product }: { product: Product }) {
         </div>
       )}
 
-      {totalReviews === 0 ? (
+      {loading ? (
+        <div className="my-8 rounded-xl border border-border/60 bg-muted/20 p-8 text-center text-xs text-muted-foreground animate-pulse">
+          Loading customer reviews...
+        </div>
+      ) : totalReviews === 0 ? (
         !showForm && (
           <div className="my-8 flex flex-col items-center justify-center text-center p-8 rounded-xl bg-muted/20 border border-border/60">
             <div className="p-3 rounded-full bg-primary/10 text-primary mb-3">
@@ -143,6 +208,16 @@ export function ProductReviewsSection({ product }: { product: Product }) {
                 <div key={rev.id} className="py-4 space-y-1.5">
                   <div className="flex items-center justify-between text-xs">
                     <div className="flex items-center gap-2">
+                      {rev.avatarUrl ? (
+                        <Image
+                          src={rev.avatarUrl}
+                          alt={rev.name}
+                          width={24}
+                          height={24}
+                          unoptimized
+                          className="size-6 rounded-full border border-border shrink-0"
+                        />
+                      ) : null}
                       <span className="font-bold text-foreground">{rev.name}</span>
                       {rev.verified && (
                         <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600">
@@ -151,7 +226,7 @@ export function ProductReviewsSection({ product }: { product: Product }) {
                         </span>
                       )}
                     </div>
-                    <span className="text-[11px] text-muted-foreground">{rev.date}</span>
+                    <span className="text-[11px] text-muted-foreground">{formatReviewDate(rev)}</span>
                   </div>
                   <div className="flex items-center gap-0.5 text-amber-500">
                     {Array.from({ length: 5 }).map((_, i) => (

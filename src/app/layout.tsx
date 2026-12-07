@@ -3,6 +3,8 @@ import { Geist, Hind_Siliguri } from "next/font/google";
 import "./globals.css";
 import { CartProvider } from "@/_context/CartContext";
 import { AuthProvider } from "@/_context/AuthContext";
+import { SiteConfigProvider } from "@/_context/SiteConfigContext";
+import { getSiteConfig } from "@/lib/siteConfig";
 import { TopBanner } from "@/_components/layout/TopBanner";
 import { Navbar } from "@/_components/layout/Navbar";
 import { Footer } from "@/_components/layout/Footer";
@@ -66,40 +68,44 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const siteConfig = await getSiteConfig();
+
   return (
-    <html lang="en" className={`${geist.variable} ${hindSiliguri.variable} scroll-smooth`} data-scroll-behavior="smooth">
+    <html lang="en" suppressHydrationWarning className={`${geist.variable} ${hindSiliguri.variable} scroll-smooth`} data-scroll-behavior="smooth">
       <head>
         <LocalBusinessJsonLd />
       </head>
-      <body className="min-h-screen flex flex-col antialiased bg-background text-foreground">
-        <AuthProvider>
-          <CartProvider>
-            <TopBanner />
-            <Navbar />
-            <main className="flex-1">
-              <Suspense fallback={null}>
-                <RouteBreadcrumbs />
-              </Suspense>
-              {children}
-            </main>
-            <HelpCtaSection />
-            <Footer />
-            <div
-              aria-hidden="true"
-              className="shrink-0 md:hidden"
-              style={{ height: "calc(4rem + env(safe-area-inset-bottom))" }}
-            />
-            <CartDrawer />
-            <WhatsAppFloating />
-            <BackToTop />
-            <MobileBottomNav />
-          </CartProvider>
-        </AuthProvider>
+      <body suppressHydrationWarning className="min-h-screen flex flex-col antialiased bg-background text-foreground">
+        <SiteConfigProvider config={siteConfig}>
+          <AuthProvider>
+            <CartProvider>
+              <TopBanner />
+              <Navbar />
+              <main className="flex-1">
+                <Suspense fallback={null}>
+                  <RouteBreadcrumbs />
+                </Suspense>
+                {children}
+              </main>
+              <HelpCtaSection />
+              <Footer />
+              <div
+                aria-hidden="true"
+                className="shrink-0 md:hidden"
+                style={{ height: "calc(4rem + env(safe-area-inset-bottom))" }}
+              />
+              <CartDrawer />
+              <WhatsAppFloating />
+              <BackToTop />
+              <MobileBottomNav />
+            </CartProvider>
+          </AuthProvider>
+        </SiteConfigProvider>
       </body>
     </html>
   );

@@ -1,13 +1,17 @@
 import Link from "next/link";
-import { productsData } from "@/_data/products";
-import { getCategory } from "@/_data/categories";
+import { getProducts } from "@/lib/products";
+import { getCategories } from "@/lib/categories";
 import { matchesProductCategory, normalizeCategorySlug } from "@/_data/catalog";
 import { ProductCard } from "@/_components/cards/ProductCard";
 import { ProductFilters } from "@/_components/forms/ProductFilters";
 import { MobileFilterBar } from "@/_components/forms/MobileFilterBar";
 import { Pagination } from "@/_components/layout/Pagination";
 import { Search } from "lucide-react";
-import { filterProducts, getProductBrands } from "@/_data/productFiltering";
+import {
+  filterProducts,
+  getDynamicBrandOptions,
+  getDynamicPriceOptions,
+} from "@/_data/productFiltering";
 
 const ITEMS_PER_PAGE = 16;
 
@@ -25,7 +29,7 @@ interface ShopContentProps {
 const toValues = (value?: string | string[]) =>
   value === undefined ? [] : Array.isArray(value) ? value : [value];
 
-export function ShopContent({
+export async function ShopContent({
   category,
   sort,
   filter,
@@ -35,22 +39,19 @@ export function ShopContent({
   availability,
   page,
 }: ShopContentProps) {
-  let filtered = [...productsData];
-  const selectedCategories = toValues(category).filter((value) => value && value !== "all");
+  const [allProducts, liveCategories] = await Promise.all([
+    getProducts(),
+    getCategories(),
+  ]);
 
-  if (selectedCategories.length) {
-    filtered = filtered.filter((product) =>
-      selectedCategories.some((selected) => matchesProductCategory(product, selected)),
-    );
-  }
-
+  let baseList = [...allProducts];
   if (toValues(filter).includes("deals")) {
-    filtered = filtered.filter((p) => p.regularPrice > p.price);
+    baseList = baseList.filter((p) => p.hotDeal || p.regularPrice > p.price);
   }
 
   if (q && q.trim()) {
     const query = q.toLowerCase().trim();
-    filtered = filtered.filter(
+    baseList = baseList.filter(
       (p) =>
         p.title.toLowerCase().includes(query) ||
         p.title_bn.toLowerCase().includes(query) ||
@@ -59,7 +60,22 @@ export function ShopContent({
     );
   }
 
-  const brands = getProductBrands(filtered);
+  const categoryOptions = liveCategories.map((cat) => {
+    const count = baseList.filter((p) => matchesProductCategory(p, cat.slug)).length;
+    return { value: cat.slug, label: `${cat.name} (${count})` };
+  });
+
+  const selectedCategories = toValues(category).filter((value) => value && value !== "all");
+  let filtered = [...baseList];
+
+  if (selectedCategories.length) {
+    filtered = filtered.filter((product) =>
+      selectedCategories.some((selected) => matchesProductCategory(product, selected)),
+    );
+  }
+
+  const brandOptions = getDynamicBrandOptions(filtered);
+  const priceOptions = getDynamicPriceOptions(filtered);
   filtered = filterProducts(filtered, { brand, price, availability, filter, sort });
 
   const currentPage = Math.max(1, Number(page) || 1);
@@ -71,8 +87,11 @@ export function ShopContent({
   );
 
   const singleSelectedCategory = selectedCategories.length === 1 ? selectedCategories[0] : undefined;
-  const selectedCategory = singleSelectedCategory
-    ? getCategory(normalizeCategorySlug(singleSelectedCategory))
+  const normalizedSlug = singleSelectedCategory
+    ? normalizeCategorySlug(singleSelectedCategory)
+    : undefined;
+  const selectedCategory = normalizedSlug
+    ? liveCategories.find((c) => c.slug === normalizedSlug)
     : undefined;
 
   return (
@@ -80,14 +99,18 @@ export function ShopContent({
       <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)]">
         <aside className="hidden lg:block lg:sticky lg:top-[12rem] lg:self-start">
           <ProductFilters
-            brands={brands}
+            categories={categoryOptions}
+            brands={brandOptions}
+            priceOptions={priceOptions}
             resultCount={filtered.length}
           />
         </aside>
 
         <div className="min-w-0">
           <MobileFilterBar
-            brands={brands}
+            categories={categoryOptions}
+            brands={brandOptions}
+            priceOptions={priceOptions}
             resultCount={filtered.length}
           />
 

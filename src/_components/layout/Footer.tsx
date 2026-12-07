@@ -3,9 +3,9 @@ import { Logo } from "@/_components/layout/Logo";
 import { FooterCatalogLinks } from "@/_components/layout/FooterCatalogLinks";
 import { FacebookIcon } from "@/_components/icons/FacebookIcon";
 import { Container } from "@/_components/layout/Container";
-import { categories } from "@/_data/categories";
+import { getCategories } from "@/lib/categories";
 import { servicesData } from "@/_data/services";
-import { siteConfig } from "@/_data/siteConfig";
+import { getSiteConfig } from "@/lib/siteConfig";
 import { Clock3, Mail, MapPin, ArrowUpRight } from "lucide-react";
 
 const supportLinks = [
@@ -21,7 +21,11 @@ const headingClass =
   "flex items-center gap-2 border-b border-white/10 pb-3 text-[11px] font-bold uppercase tracking-[0.16em] text-slate-300";
 const rowClass = "flex flex-1 items-center gap-3 px-4 py-3 text-sm text-slate-300";
 
-export function Footer() {
+export async function Footer() {
+  const [siteConfig, categories] = await Promise.all([
+    getSiteConfig(),
+    getCategories(),
+  ]);
   return (
     <footer className="relative mt-6 overflow-hidden border-t border-white/10 bg-secondary text-secondary-foreground sm:mt-16">
       <div aria-hidden="true" className="pointer-events-none absolute -top-36 left-1/3 size-80 rounded-full bg-primary/10 blur-3xl" />

@@ -1,36 +1,64 @@
-import { RefreshCw, ShieldCheck, Truck } from "lucide-react";
-import type { Product } from "@/_types";
+import {
+  Award,
+  CheckCircle2,
+  Headphones,
+  RefreshCw,
+  ShieldCheck,
+  Store,
+  Truck,
+  Zap,
+} from "lucide-react";
+import type { Product, ProductTrustBadge } from "@/_types";
+
+const ICON_MAP = {
+  truck: { Icon: Truck, color: "text-primary" },
+  refresh: { Icon: RefreshCw, color: "text-emerald-700" },
+  shield: { Icon: ShieldCheck, color: "text-accent" },
+  award: { Icon: Award, color: "text-amber-600" },
+  zap: { Icon: Zap, color: "text-orange-600" },
+  check: { Icon: CheckCircle2, color: "text-emerald-600" },
+  store: { Icon: Store, color: "text-primary" },
+  headphones: { Icon: Headphones, color: "text-sky-600" },
+};
 
 export function ProductTrustBadges({
   warranty,
-}: Pick<Product, "warranty">) {
+  trustBadges,
+}: Pick<Product, "warranty" | "trustBadges">) {
+  const badges: ProductTrustBadge[] =
+    trustBadges && trustBadges.length > 0
+      ? trustBadges.slice(0, 3)
+      : [
+          { icon: "truck", title: "Cash on Delivery", subtitle: "All Bangladesh" },
+          { icon: "refresh", title: "7-Day Replacement", subtitle: "Defect Guarantee" },
+          {
+            icon: "shield",
+            title: warranty || "1 Year Warranty Support",
+            subtitle: "Official Support",
+          },
+        ];
+
   return (
-    <div className="grid grid-cols-1 gap-3 border-t border-border pt-4 text-center text-sm sm:grid-cols-3">
-      <div className="rounded-lg bg-muted/40 p-3">
-        <Truck className="mx-auto mb-2 size-5 text-primary" />
-        <span className="block font-semibold">
-          Cash on Delivery
-        </span>
-        <span className="text-xs text-muted-foreground">
-          All Bangladesh
-        </span>
-      </div>
-      <div className="rounded-lg bg-muted/40 p-3">
-        <RefreshCw className="mx-auto mb-2 size-5 text-emerald-700" />
-        <span className="block font-semibold">
-          7-Day Replacement
-        </span>
-        <span className="text-xs text-muted-foreground">
-          Defect Guarantee
-        </span>
-      </div>
-      <div className="rounded-lg bg-muted/40 p-3">
-        <ShieldCheck className="mx-auto mb-2 size-5 text-accent" />
-        <span className="block font-semibold">{warranty}</span>
-        <span className="text-xs text-muted-foreground">
-          Official Support
-        </span>
-      </div>
+    <div className="grid grid-cols-1 gap-3 border-t border-border/60 pt-5 sm:grid-cols-3">
+      {badges.map((badge, idx) => {
+        const entry = ICON_MAP[badge.icon] ?? ICON_MAP.shield;
+        const Icon = entry.Icon;
+        return (
+          <div key={idx} className="flex items-start gap-2.5 text-left">
+            <Icon className={`mt-0.5 size-4 shrink-0 ${entry.color}`} />
+            <div className="min-w-0">
+              <span className="block text-xs font-semibold text-foreground leading-snug">
+                {badge.title}
+              </span>
+              {badge.subtitle && (
+                <span className="block text-[11px] text-muted-foreground leading-snug">
+                  {badge.subtitle}
+                </span>
+              )}
+            </div>
+          </div>
+        );
+      })}
     </div>
   );
 }

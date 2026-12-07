@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { useCart } from '@/_context/CartContext';
-import { siteConfig } from '@/_data/siteConfig';
+import { useSiteConfig } from '@/_context/SiteConfigContext';
 import { Button } from '@/_ui/button';
 import { Input } from '@/_ui/input';
 import { OrderSuccessView } from '@/_components/forms/OrderSuccessView';
@@ -11,6 +11,7 @@ import { CheckoutSummary } from '@/_components/forms/CheckoutSummary';
 import { Truck, Store } from 'lucide-react';
 
 export function CheckoutForm() {
+  const siteConfig = useSiteConfig();
   const { cart, subtotal, clearCart } = useCart();
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
@@ -19,41 +20,54 @@ export function CheckoutForm() {
   const [deliveryType, setDeliveryType] = useState<'store_pickup' | 'local_hili' | 'courier_cod'>('courier_cod');
   const [paymentMethod, setPaymentMethod] = useState<'cod' | 'bkash' | 'store_pay'>('cod');
   const [orderSuccess, setOrderSuccess] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState<string | null>(null);
 
   const deliveryFee = siteConfig.deliveryFees[deliveryType];
   const grandTotal = subtotal + deliveryFee;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !phone || !address) return;
+    if (!name.trim() || !phone.trim() || !address.trim() || isSubmitting) return;
 
-    const generatedOrderId = `MT-${Math.floor(10000 + Math.random() * 90000)}`;
-
-    const orderRecord = {
-      orderId: generatedOrderId,
-      customerName: name,
-      phone,
-      address: `${address}, ${district}`,
-      deliveryType,
-      paymentMethod,
-      items: cart,
-      subtotal,
-      deliveryFee,
-      total: grandTotal,
-      createdAt: new Date().toLocaleDateString('en-US'),
-      status: 'Confirmed',
-    };
+    setIsSubmitting(true);
+    setSubmitError(null);
 
     try {
-      const existing = JSON.parse(localStorage.getItem('muhit_telecom_orders') || '[]');
-      existing.unshift(orderRecord);
-      localStorage.setItem('muhit_telecom_orders', JSON.stringify(existing));
-    } catch {
-      // ignore
-    }
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          customerName: name.trim(),
+          phone: phone.trim(),
+          address: address.trim(),
+          district,
+          deliveryType,
+          paymentMethod,
+          items: cart.map((item) => ({
+            productId: item.product.id,
+            productName: item.product.title,
+            price: item.product.price,
+            quantity: item.quantity,
+            image: item.product.image,
+          })),
+        }),
+      });
 
-    setOrderSuccess(generatedOrderId);
-    clearCart();
+      const data = await res.json();
+      if (!res.ok || !data.orderId) {
+        throw new Error(data.error || 'Could not place your order. Please try again.');
+      }
+
+      setOrderSuccess(data.orderId);
+      clearCart();
+    } catch (err: unknown) {
+      setSubmitError(
+        err instanceof Error ? err.message : 'Something went wrong while placing your order.'
+      );
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   if (orderSuccess) {
@@ -168,9 +182,20 @@ export function CheckoutForm() {
             </label>
           </div>
         </div>
+        {submitError && (
+          <div className="rounded-xl border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive">
+            {submitError}
+          </div>
+        )}
       </div>
 
-      <CheckoutSummary cart={cart} subtotal={subtotal} deliveryFee={deliveryFee} grandTotal={grandTotal} />
+      <CheckoutSummary
+        cart={cart}
+        subtotal={subtotal}
+        deliveryFee={deliveryFee}
+        grandTotal={grandTotal}
+        isSubmitting={isSubmitting}
+      />
     </form>
   );
 }

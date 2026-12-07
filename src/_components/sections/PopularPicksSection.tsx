@@ -1,10 +1,15 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { productsData } from '@/_data/products';
+import type { Product } from '@/_types';
+import { getProducts } from '@/lib/products';
 import { ProductCard } from '@/_components/cards/ProductCard';
 
-export function PopularPicksSection() {
-  const popularProducts = productsData.slice(0, 6);
+export async function PopularPicksSection({ products }: { products?: Product[] }) {
+  const allProducts = products ?? (await getProducts());
+  const featured = allProducts.filter((product) => product.featured);
+  const popularProducts = (featured.length >= 6 ? featured : allProducts).slice(0, 6);
+
+  if (popularProducts.length === 0) return null;
 
   return (
     <section className="bg-background py-5 sm:py-14">

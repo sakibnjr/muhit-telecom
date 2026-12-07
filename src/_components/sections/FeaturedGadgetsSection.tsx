@@ -1,13 +1,17 @@
-import { productsData } from '@/_data/products';
+import type { Product } from '@/_types';
+import { getProducts } from '@/lib/products';
 import { ProductCard } from '@/_components/cards/ProductCard';
 import { Container } from '@/_components/layout/Container';
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
 
-export function FeaturedGadgetsSection() {
-  const featured = productsData
+export async function FeaturedGadgetsSection({ products }: { products?: Product[] }) {
+  const allProducts = products ?? (await getProducts());
+  const featured = allProducts
     .filter((product) => product.featured || product.rating >= 4.5)
     .slice(0, 6);
+
+  if (featured.length === 0) return null;
 
   return (
     <section className="py-12 md:py-16 bg-muted/30">

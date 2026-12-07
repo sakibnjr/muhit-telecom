@@ -2,14 +2,16 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { categories } from '@/_data/categories';
 import { priceFilterOptions } from '@/_data/filterConfig';
+import type { FilterOption } from '@/_data/productFiltering';
 import { FilterSection } from '@/_components/forms/FilterSection';
 import { FilterCheckboxList } from '@/_components/forms/FilterCheckboxList';
 import { Filter, X } from 'lucide-react';
 
 interface ProductFiltersProps {
-  brands: string[];
+  categories: FilterOption[];
+  brands: FilterOption[];
+  priceOptions?: FilterOption[];
   resultCount: number;
   basePath?: string;
   showCategories?: boolean;
@@ -18,7 +20,14 @@ interface ProductFiltersProps {
 const optionClass =
   'flex min-h-9 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2 py-1 text-sm text-foreground hover:bg-muted/70';
 
-export function ProductFilters({ brands, resultCount, basePath = '/shop', showCategories = true }: ProductFiltersProps) {
+export function ProductFilters({
+  categories,
+  brands,
+  priceOptions,
+  resultCount,
+  basePath = '/shop',
+  showCategories = true,
+}: ProductFiltersProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
 
@@ -68,8 +77,10 @@ export function ProductFilters({ brands, resultCount, basePath = '/shop', showCa
   );
   const hasActiveFilters = selectedCount > 0 || Boolean(searchParams.get('sort'));
 
-  const categoryOptions = categories.map((c) => ({ value: c.slug, label: c.name }));
-  const brandOptions = brands.map((b) => ({ value: b, label: b }));
+  const categoryOptions = categories;
+  const brandOptions = brands;
+  const resolvedPriceOptions =
+    priceOptions && priceOptions.length > 0 ? priceOptions : priceFilterOptions;
 
   return (
     <div className="rounded-xl border border-border/80 bg-white shadow-sm backdrop-blur-xl lg:max-h-[calc(100vh-13rem)] lg:overflow-y-auto no-scrollbar [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
@@ -132,7 +143,7 @@ export function ProductFilters({ brands, resultCount, basePath = '/shop', showCa
         activeCount={searchParams.getAll('price').length}
       >
         <FilterCheckboxList
-          options={priceFilterOptions}
+          options={resolvedPriceOptions}
           selectedValues={searchParams.getAll('price')}
           onToggle={(val) => toggleParam('price', val)}
         />

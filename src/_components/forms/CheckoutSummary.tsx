@@ -8,9 +8,16 @@ interface CheckoutSummaryProps {
   subtotal: number;
   deliveryFee: number;
   grandTotal: number;
+  isSubmitting?: boolean;
 }
 
-export function CheckoutSummary({ cart, subtotal, deliveryFee, grandTotal }: CheckoutSummaryProps) {
+export function CheckoutSummary({
+  cart,
+  subtotal,
+  deliveryFee,
+  grandTotal,
+  isSubmitting = false,
+}: CheckoutSummaryProps) {
   return (
     <div className="surface-panel lg:col-span-5 p-6 sm:p-8 space-y-5 lg:sticky lg:top-36">
       <h3 className="text-lg font-bold tracking-tight text-foreground border-b border-border/70 pb-4">Your order</h3>
@@ -40,8 +47,18 @@ export function CheckoutSummary({ cart, subtotal, deliveryFee, grandTotal }: Che
         </div>
       </div>
 
-      <Button type="submit" variant="accent" size="lg" className="w-full text-sm font-bold shadow-md cursor-pointer">
-        <span>Confirm Order ({formatPrice(grandTotal)})</span>
+      <Button
+        type="submit"
+        variant="accent"
+        size="lg"
+        disabled={isSubmitting}
+        className="w-full text-sm font-bold shadow-md cursor-pointer disabled:opacity-60"
+      >
+        <span>
+          {isSubmitting
+            ? "Placing Order..."
+            : `Confirm Order (${formatPrice(grandTotal)})`}
+        </span>
         <ArrowRight className="w-4 h-4 ml-1.5" />
       </Button>
     </div>

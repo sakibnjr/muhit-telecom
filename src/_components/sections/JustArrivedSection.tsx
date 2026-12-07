@@ -1,10 +1,25 @@
 import Link from 'next/link';
 import { ArrowRight } from 'lucide-react';
-import { productsData } from '@/_data/products';
+import type { Product } from '@/_types';
+import { getProducts } from '@/lib/products';
 import { ProductCard } from '@/_components/cards/ProductCard';
 
-export function JustArrivedSection() {
-  const newArrivals = productsData.slice(3, 9);
+export async function JustArrivedSection({ products }: { products?: Product[] }) {
+  const allProducts = products ?? (await getProducts());
+  const markedNew = allProducts.filter((p) => p.newArrival === true);
+  const newArrivals =
+    markedNew.length >= 6
+      ? markedNew.slice(0, 6)
+      : markedNew.length > 0
+        ? [
+            ...markedNew,
+            ...allProducts.filter((p) => p.newArrival !== true),
+          ].slice(0, 6)
+        : allProducts.length >= 9
+          ? allProducts.slice(3, 9)
+          : allProducts.slice(0, 6);
+
+  if (newArrivals.length === 0) return null;
 
   return (
     <section id="new-arrivals" className="scroll-mt-44 bg-background py-5 sm:py-14">

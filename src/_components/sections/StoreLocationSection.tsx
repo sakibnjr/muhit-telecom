@@ -1,6 +1,6 @@
 import Image from "next/image";
 import { Navigation, Phone } from "lucide-react";
-import { siteConfig } from "@/_data/siteConfig";
+import { getSiteConfig } from "@/lib/siteConfig";
 
 function ContactIcon({ kind }: { kind: "address" | "hours" | "phone" }) {
   if (kind === "address") {
@@ -46,40 +46,41 @@ const rowClass =
 const iconClass =
   "flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 lg:mt-0.5 lg:size-8 lg:rounded-none lg:bg-transparent";
 
-const rows = [
-  {
-    kind: "address" as const,
-    label: "Address",
-    content: (
-      <span className="mt-0.5 block leading-5 text-muted-foreground lg:mt-1 lg:leading-6">
-        {siteConfig.address.fullAddress_en}
-      </span>
-    ),
-  },
-  {
-    kind: "hours" as const,
-    label: "Opening hours",
-    content: (
-      <span className="mt-0.5 block leading-5 text-muted-foreground lg:mt-1 lg:leading-6">
-        {siteConfig.hours.display}
-      </span>
-    ),
-  },
-  {
-    kind: "phone" as const,
-    label: "Call or WhatsApp",
-    content: (
-      <a
-        href={`tel:${siteConfig.phoneIntl}`}
-        className="mt-0.5 inline-flex min-h-6 items-center font-semibold text-primary hover:underline lg:mt-1"
-      >
-        {siteConfig.phone}
-      </a>
-    ),
-  },
-];
+export async function StoreLocationSection() {
+  const siteConfig = await getSiteConfig();
+  const rows = [
+    {
+      kind: "address" as const,
+      label: "Address",
+      content: (
+        <span className="mt-0.5 block leading-5 text-muted-foreground lg:mt-1 lg:leading-6">
+          {siteConfig.address.fullAddress_en}
+        </span>
+      ),
+    },
+    {
+      kind: "hours" as const,
+      label: "Opening hours",
+      content: (
+        <span className="mt-0.5 block leading-5 text-muted-foreground lg:mt-1 lg:leading-6">
+          {siteConfig.hours.display}
+        </span>
+      ),
+    },
+    {
+      kind: "phone" as const,
+      label: "Call or WhatsApp",
+      content: (
+        <a
+          href={`tel:${siteConfig.phoneIntl}`}
+          className="mt-0.5 inline-flex min-h-6 items-center font-semibold text-primary hover:underline lg:mt-1"
+        >
+          {siteConfig.phone}
+        </a>
+      ),
+    },
+  ];
 
-export function StoreLocationSection() {
   return (
     <section aria-labelledby="store-location-heading" className="py-6 sm:py-14">
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-8 xl:px-10">

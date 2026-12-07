@@ -4,15 +4,20 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Flame, SlidersHorizontal } from "lucide-react";
 import { MobileFilterDrawer } from "@/_components/forms/MobileFilterDrawer";
+import type { FilterOption } from "@/_data/productFiltering";
 
 interface MobileFilterBarProps {
-  brands: string[];
+  categories: FilterOption[];
+  brands: FilterOption[];
+  priceOptions?: FilterOption[];
   resultCount: number;
   basePath?: string;
 }
 
 export function MobileFilterBar({
+  categories,
   brands,
+  priceOptions,
   resultCount,
   basePath = "/shop",
 }: MobileFilterBarProps) {
@@ -127,7 +132,9 @@ export function MobileFilterBar({
       <MobileFilterDrawer
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
+        categories={categories}
         brands={brands}
+        priceOptions={priceOptions}
         resultCount={resultCount}
         selectedCount={selectedCount}
         selectedCategories={searchParams.getAll("category")}

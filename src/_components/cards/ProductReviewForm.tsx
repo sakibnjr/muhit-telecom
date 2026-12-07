@@ -2,13 +2,13 @@
 
 import { useState } from 'react';
 import Image from 'next/image';
-import { Star, Send, CheckCircle2, ShieldCheck, LogIn, X } from 'lucide-react';
+import { Star, Send, CheckCircle2, ShieldCheck, LogIn, X, Loader2, AlertCircle } from 'lucide-react';
 import { Button } from '@/_ui/button';
 import { useAuth } from '@/_context/AuthContext';
 
 interface ProductReviewFormProps {
   productTitle: string;
-  onReviewSubmit: (review: { name: string; rating: number; comment: string }) => void;
+  onReviewSubmit: (review: { name: string; rating: number; comment: string }) => Promise<void>;
   onClose?: () => void;
 }
 
@@ -29,6 +29,8 @@ export function ProductReviewForm({ productTitle, onReviewSubmit, onClose }: Pro
   const [hoverRating, setHoverRating] = useState(0);
   const [comment, setComment] = useState('');
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
   if (isLoading) {
     return (
@@ -77,13 +79,21 @@ export function ProductReviewForm({ productTitle, onReviewSubmit, onClose }: Pro
   const reviewerName = (user.user_metadata?.full_name as string) || (user.user_metadata?.name as string) || user.email?.split('@')[0] || 'Verified Buyer';
   const avatarUrl = (user.user_metadata?.avatar_url as string) || (user.user_metadata?.picture as string) || undefined;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!comment.trim()) return;
-    onReviewSubmit({ name: reviewerName, rating, comment: comment.trim() });
-    setSubmitted(true);
-    setComment('');
-    setTimeout(() => setSubmitted(false), 4000);
+    if (!comment.trim() || submitting) return;
+    setErrorMsg('');
+    setSubmitting(true);
+    try {
+      await onReviewSubmit({ name: reviewerName, rating, comment: comment.trim() });
+      setSubmitted(true);
+      setComment('');
+      setTimeout(() => setSubmitted(false), 4000);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Failed to submit review. Please try again.');
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -145,6 +155,12 @@ export function ProductReviewForm({ productTitle, onReviewSubmit, onClose }: Pro
         </div>
       ) : (
         <div className="space-y-3">
+          {errorMsg && (
+            <div className="flex items-center gap-2 rounded-lg bg-destructive/10 p-2.5 text-xs text-destructive border border-destructive/20">
+              <AlertCircle className="size-4 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
           <div>
             <label className="block text-xs font-semibold text-foreground mb-1">
               Your Review for {productTitle}
@@ -155,19 +171,20 @@ export function ProductReviewForm({ productTitle, onReviewSubmit, onClose }: Pro
               placeholder="How is the sound, build quality, battery backup or performance in your daily use?"
               rows={3}
               required
-              className="w-full rounded-md border border-input bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring"
+              disabled={submitting}
+              className="w-full rounded-md border border-input bg-background p-2.5 text-xs text-foreground placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-ring disabled:opacity-60"
             />
           </div>
 
           <div className="flex items-center justify-end gap-2 pt-1">
             {onClose && (
-              <Button type="button" variant="outline" size="sm" onClick={onClose} className="text-xs">
+              <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={submitting} className="text-xs">
                 Cancel
               </Button>
             )}
-            <Button type="submit" size="sm" className="gap-1.5 text-xs">
-              <Send className="size-3.5" />
-              <span>Submit Review</span>
+            <Button type="submit" size="sm" disabled={submitting} className="gap-1.5 text-xs">
+              {submitting ? <Loader2 className="size-3.5 animate-spin" /> : <Send className="size-3.5" />}
+              <span>{submitting ? 'Submitting...' : 'Submit Review'}</span>
             </Button>
           </div>
         </div>

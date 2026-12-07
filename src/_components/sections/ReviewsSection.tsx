@@ -1,10 +1,17 @@
 import { Container } from '@/_components/layout/Container';
 import { ReviewCard } from '@/_components/cards/ReviewCard';
-import { customerReviews } from '@/_data/reviews';
+import { getReviews } from '@/lib/reviews';
+import { getSiteConfig } from '@/lib/siteConfig';
 import { Star } from 'lucide-react';
-import { siteConfig } from '@/_data/siteConfig';
 
-export function ReviewsSection() {
+export async function ReviewsSection() {
+  const [reviews, siteConfig] = await Promise.all([
+    getReviews(),
+    getSiteConfig(),
+  ]);
+
+  if (reviews.length === 0) return null;
+
   return (
     <section className="py-14 md:py-20 bg-muted/40 border-t border-border/80">
       <Container>
@@ -12,7 +19,7 @@ export function ReviewsSection() {
           <div>
             <div className="flex items-center gap-1.5 text-amber-500 font-bold text-xs uppercase tracking-wider">
               <Star className="w-4 h-4 fill-current" />
-              <span>4.3 ★ Google Rating & Community Feedback</span>
+              <span>{siteConfig.rating} ★ Google Rating &amp; Community Feedback</span>
             </div>
             <h2 className="text-2xl sm:text-3xl font-extrabold text-foreground mt-1">
               What Our Customers Say
@@ -32,7 +39,7 @@ export function ReviewsSection() {
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {customerReviews.slice(0, 3).map((review) => (
+          {reviews.slice(0, 6).map((review) => (
             <ReviewCard key={review.id} review={review} />
           ))}
         </div>

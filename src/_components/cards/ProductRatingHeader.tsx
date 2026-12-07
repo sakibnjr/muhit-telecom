@@ -1,35 +1,46 @@
 'use client';
 
-import { useMemo, useSyncExternalStore } from 'react';
+import { useEffect, useState } from 'react';
 import { Star } from 'lucide-react';
 import type { Product } from '@/_types';
 
-function subscribe(callback: () => void) {
-  window.addEventListener('storage', callback);
-  window.addEventListener('muhit_reviews_updated', callback);
-  return () => {
-    window.removeEventListener('storage', callback);
-    window.removeEventListener('muhit_reviews_updated', callback);
-  };
-}
-
 export function ProductRatingHeader({ product }: { product: Product }) {
-  const rawReviews = useSyncExternalStore(
-    subscribe,
-    () => (typeof window !== 'undefined' ? localStorage.getItem(`muhit_reviews_${product.slug}`) || '[]' : '[]'),
-    () => '[]'
-  );
+  const [count, setCount] = useState<number>(product.reviewsCount || 0);
+  const [avg, setAvg] = useState<number>(product.rating || 0);
 
-  const reviews = useMemo(() => {
-    try {
-      return JSON.parse(rawReviews) as Array<{ rating: number }>;
-    } catch {
-      return [];
-    }
-  }, [rawReviews]);
+  useEffect(() => {
+    let active = true;
+    const syncRating = async () => {
+      try {
+        const res = await fetch(`/api/product-reviews?slug=${encodeURIComponent(product.slug)}`, {
+          cache: 'no-store',
+        });
+        if (!res.ok || !active) return;
+        const data = (await res.json()) as { reviews?: Array<{ rating: number }> };
+        if (Array.isArray(data.reviews) && active) {
+          const nextCount = data.reviews.length;
+          const nextAvg =
+            nextCount > 0
+              ? data.reviews.reduce((sum, r) => sum + (Number(r.rating) || 0), 0) / nextCount
+              : 0;
+          setCount(nextCount);
+          setAvg(nextAvg);
+        }
+      } catch {
+        // Fallback to SSR product rating
+      }
+    };
 
-  const count = reviews.length;
-  const avg = count > 0 ? reviews.reduce((sum, r) => sum + r.rating, 0) / count : 0;
+    void syncRating();
+    const onUpdated = () => {
+      void syncRating();
+    };
+    window.addEventListener('muhit_product_reviews_updated', onUpdated);
+    return () => {
+      active = false;
+      window.removeEventListener('muhit_product_reviews_updated', onUpdated);
+    };
+  }, [product.slug]);
 
   if (count > 0) {
     return (
@@ -64,4 +75,3 @@ export function ProductRatingHeader({ product }: { product: Product }) {
     </a>
   );
 }
-

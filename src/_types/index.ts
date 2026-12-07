@@ -1,25 +1,40 @@
+export interface ProductTrustBadge {
+  icon: "truck" | "refresh" | "shield" | "award" | "zap" | "check" | "store" | "headphones";
+  title: string;
+  subtitle: string;
+}
+
 export interface Product {
   id: string;
   slug: string;
   title: string;
   title_bn: string;
+  sku?: string;
   category: string;
   brand: string;
   price: number;
   regularPrice: number;
+  priceRange?: string;
   stock: number;
+  stockStatus?: string;
   rating: number;
   reviewsCount: number;
   image: string;
   images: string[];
   featured?: boolean;
+  newArrival?: boolean;
   hotDeal?: boolean;
   warranty: string;
   shortDesc: string;
   shortDesc_bn: string;
   description: string[];
+  descriptionHtml?: string;
+  features?: string[];
+  trustBadges?: ProductTrustBadge[];
   specs: Record<string, string>;
   tags: string[];
+  seoTitle?: string;
+  seoDescription?: string;
 }
 
 export interface ServiceItem {

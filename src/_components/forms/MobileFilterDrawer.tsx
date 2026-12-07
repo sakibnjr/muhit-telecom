@@ -2,8 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { SlidersHorizontal, X } from "lucide-react";
-import { categories } from "@/_data/categories";
 import { priceFilterOptions } from "@/_data/filterConfig";
+import type { FilterOption } from "@/_data/productFiltering";
 import { FilterSection } from "@/_components/forms/FilterSection";
 import { FilterCheckboxList } from "@/_components/forms/FilterCheckboxList";
 import { useHistoryClose } from "@/lib/useHistoryClose";
@@ -11,7 +11,9 @@ import { useHistoryClose } from "@/lib/useHistoryClose";
 interface MobileFilterDrawerProps {
   isOpen: boolean;
   onClose: () => void;
-  brands: string[];
+  categories: FilterOption[];
+  brands: FilterOption[];
+  priceOptions?: FilterOption[];
   resultCount: number;
   selectedCount: number;
   selectedCategories: string[];
@@ -24,7 +26,9 @@ interface MobileFilterDrawerProps {
 export function MobileFilterDrawer({
   isOpen,
   onClose,
+  categories,
   brands,
+  priceOptions,
   resultCount,
   selectedCount,
   selectedCategories,
@@ -55,11 +59,10 @@ export function MobileFilterDrawer({
 
   if (!isOpen) return null;
 
-  const categoryOptions = categories.map((c) => ({
-    value: c.slug,
-    label: c.name,
-  }));
-  const brandOptions = brands.map((b) => ({ value: b, label: b }));
+  const categoryOptions = categories;
+  const brandOptions = brands;
+  const resolvedPriceOptions =
+    priceOptions && priceOptions.length > 0 ? priceOptions : priceFilterOptions;
 
   return (
     <div
@@ -138,7 +141,7 @@ export function MobileFilterDrawer({
           activeCount={selectedPrices.length}
         >
           <FilterCheckboxList
-            options={priceFilterOptions}
+            options={resolvedPriceOptions}
             selectedValues={selectedPrices}
             onToggle={(val) => onToggleParam("price", val)}
           />

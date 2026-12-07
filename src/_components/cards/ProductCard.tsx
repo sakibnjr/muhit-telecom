@@ -53,6 +53,15 @@ export function ProductCard({ product }: { product: Product }) {
             className="object-contain p-3 transition-transform duration-300 ease-out group-hover:scale-105 sm:p-4"
           />
         </Link>
+        {product.hotDeal ? (
+          <span className="pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-orange-500/20 bg-orange-50/95 px-1.5 py-0.5 text-[10px] font-bold leading-tight text-orange-700 shadow-xs backdrop-blur-xs sm:top-2.5 sm:left-2.5 sm:text-[11px]">
+            Hot Deal
+          </span>
+        ) : (product.newArrival ?? product.reviewsCount === 0) ? (
+          <span className="pointer-events-none absolute top-2 left-2 z-10 rounded-md border border-primary/20 bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold leading-tight text-primary shadow-xs backdrop-blur-xs sm:top-2.5 sm:left-2.5 sm:text-[11px]">
+            New
+          </span>
+        ) : null}
         {hasDiscount && (
           <span className="pointer-events-none absolute top-2 right-2 z-10 rounded-md border border-emerald-500/20 bg-emerald-50/95 px-1.5 py-0.5 text-[10px] font-bold leading-tight text-emerald-700 shadow-xs backdrop-blur-xs sm:top-2.5 sm:right-2.5 sm:text-[11px]">
             Save {formatPrice(product.regularPrice - product.price)}
@@ -72,7 +81,7 @@ export function ProductCard({ product }: { product: Product }) {
 
           {/* Rating and stock, kept light so price stays the focus */}
           <div className="mt-1.5 flex min-w-0 items-center justify-between gap-1 text-[10px] sm:text-xs">
-            {product.reviewsCount > 0 ? (
+            {product.reviewsCount > 0 && (
               <span
                 className="flex min-w-0 items-center gap-1"
                 aria-label={`${product.rating} out of 5 from ${product.reviewsCount} reviews`}
@@ -81,8 +90,6 @@ export function ProductCard({ product }: { product: Product }) {
                 <span className="font-semibold text-foreground">{product.rating}</span>
                 <span className="truncate text-muted-foreground/70">({product.reviewsCount})</span>
               </span>
-            ) : (
-              <span className="font-semibold text-primary">New</span>
             )}
             <span className={`flex shrink-0 items-center gap-1 font-medium ${product.stock > 0 ? "text-emerald-700/90" : "text-muted-foreground"}`}>
               <span aria-hidden="true" className={`size-1.5 rounded-full ${product.stock > 0 ? "bg-emerald-500" : "bg-muted-foreground/50"}`} />

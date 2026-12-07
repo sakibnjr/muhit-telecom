@@ -4,11 +4,15 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Package, Search, Star } from "lucide-react";
-import { siteConfig } from "@/_data/siteConfig";
+import { useSiteConfig } from "@/_context/SiteConfigContext";
 import { formatPrice } from "@/lib/utils";
 import { ProductFilters } from "@/_components/forms/ProductFilters";
 import { Pagination } from "@/_components/layout/Pagination";
-import { filterProducts, getProductBrands } from "@/_data/productFiltering";
+import {
+  filterProducts,
+  getDynamicBrandOptions,
+  getDynamicPriceOptions,
+} from "@/_data/productFiltering";
 import type { Product } from "@/_types";
 
 const ITEMS_PER_PAGE = 16;
@@ -24,6 +28,7 @@ export function CategoryProducts({
   products: Product[];
   enquiryHint: string;
 }) {
+  const siteConfig = useSiteConfig();
   const searchParams = useSearchParams();
   const activeBrand = searchParams.getAll("brand");
   const activePrice = searchParams.getAll("price");
@@ -37,7 +42,8 @@ export function CategoryProducts({
     sort: activeSort,
     filter: activeFilter,
   });
-  const brands = getProductBrands(products);
+  const brandOptions = getDynamicBrandOptions(products);
+  const priceOptions = getDynamicPriceOptions(products);
 
   const currentPage = Math.max(1, Number(searchParams.get("page")) || 1);
   const totalPages = Math.ceil(filteredProducts.length / ITEMS_PER_PAGE);
@@ -65,7 +71,9 @@ export function CategoryProducts({
           <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)]">
             <aside className="lg:sticky lg:top-[12rem] lg:self-start">
               <ProductFilters
-                brands={brands}
+                categories={[]}
+                brands={brandOptions}
+                priceOptions={priceOptions}
                 resultCount={filteredProducts.length}
                 basePath={`/categories/${slug}`}
                 showCategories={false}

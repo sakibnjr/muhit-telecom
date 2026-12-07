@@ -1,10 +1,11 @@
 'use client';
 
-import { siteConfig } from '@/_data/siteConfig';
+import { useSiteConfig } from '@/_context/SiteConfigContext';
 
 export function WhatsAppFloating() {
+  const siteConfig = useSiteConfig();
   const message = encodeURIComponent(
-    'Hello! I would like to inquire about a gadget / mobile repair service at Muhit Telecom.'
+    `Hello! I would like to inquire about a gadget / mobile repair service at ${siteConfig.name}.`
   );
 
   return (
@@ -14,7 +15,7 @@ export function WhatsAppFloating() {
       rel="noopener noreferrer"
       className="group fixed bottom-[calc(5rem_+_env(safe-area-inset-bottom))] right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-[#25d366] text-white shadow-xl transition-all duration-200 hover:scale-105 hover:bg-[#20bd5a] hover:shadow-2xl active:scale-95 md:bottom-6 md:right-6 md:h-14 md:w-14"
       aria-label="Chat on WhatsApp"
-      title="Chat with Masum Hossain on WhatsApp (01910-755835)"
+      title={`Chat with ${siteConfig.proprietor} on WhatsApp (${siteConfig.phone})`}
     >
       <span aria-hidden="true" className="pointer-events-none absolute -inset-[3px] z-0 rounded-full border-2 border-[#15803d]/75 animate-whatsapp-ring" />
       <div className="relative z-10 flex items-center justify-center">

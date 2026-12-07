@@ -1,9 +1,12 @@
-import { categories } from "@/_data/categories";
+import { getCategories } from "@/lib/categories";
 import { CategoryCard } from "@/_components/cards/CategoryCard";
 import Link from "next/link";
 import { ArrowRight } from "lucide-react";
 
-export function CategoryGridSection() {
+export async function CategoryGridSection() {
+  const categories = await getCategories();
+  if (categories.length === 0) return null;
+
   return (
     <section className="bg-background py-5 sm:py-14">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10">

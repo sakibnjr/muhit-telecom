@@ -1,8 +1,9 @@
 import { MessageCircle, Phone, Headphones } from "lucide-react";
 import { Container } from "@/_components/layout/Container";
-import { siteConfig } from "@/_data/siteConfig";
+import { getSiteConfig } from "@/lib/siteConfig";
 
-export function HelpCtaSection() {
+export async function HelpCtaSection() {
+  const siteConfig = await getSiteConfig();
   return (
     <section aria-labelledby="help-cta-heading" className="py-6 sm:py-10">
       <Container>

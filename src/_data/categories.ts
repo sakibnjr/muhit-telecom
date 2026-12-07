@@ -1,5 +1,4 @@
-import type { Category } from "@/_types";
-import { productsData } from "@/_data/products";
+import type { Category, Product } from "@/_types";
 import { categoryImageCatalog } from "@/_data/categoryImageCatalog";
 
 const definitions: Omit<Category, "id" | "itemCount">[] = [
@@ -117,10 +116,19 @@ export const categories: Category[] = definitions.map((category) => ({
   ...category,
   image: categoryImageCatalog[category.slug]?.[0] ?? category.image,
   id: category.slug,
-  itemCount: productsData.filter(
-    (product) => product.category === category.slug,
-  ).length,
+  itemCount: 0,
 }));
+
+export function getCategoriesWithCounts(products: Product[]): Category[] {
+  const counts = new Map<string, number>();
+  for (const product of products) {
+    counts.set(product.category, (counts.get(product.category) ?? 0) + 1);
+  }
+  return categories.map((category) => ({
+    ...category,
+    itemCount: counts.get(category.slug) ?? 0,
+  }));
+}
 
 export function getCategory(slug: string): Category | undefined {
   return categories.find((category) => category.slug === slug);

@@ -2,7 +2,6 @@
 
 import {
   useEffect,
-  useMemo,
   useRef,
   useState,
   type FormEvent,
@@ -10,7 +9,7 @@ import {
 } from "react";
 import { useRouter } from "next/navigation";
 import { Search, X } from "lucide-react";
-import { productsData } from "@/_data/products";
+import type { Product } from "@/_types";
 import { SearchDropdown } from "@/_components/layout/SearchDropdown";
 
 interface NavSearchProps {
@@ -21,6 +20,7 @@ interface NavSearchProps {
 export function NavSearch({ inputRef, onSearch }: NavSearchProps) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [matchingProducts, setMatchingProducts] = useState<Product[]>([]);
   const [isOpen, setIsOpen] = useState(false);
   const router = useRouter();
   const internalInputRef = useRef<HTMLInputElement>(null);
@@ -62,18 +62,27 @@ export function NavSearch({ inputRef, onSearch }: NavSearchProps) {
     };
   }, []);
 
-  const matchingProducts = useMemo(() => {
-    if (!debouncedQuery) return [];
-    const q = debouncedQuery.toLowerCase();
-    return productsData
-      .filter(
-        (p) =>
-          p.title.toLowerCase().includes(q) ||
-          (p.title_bn && p.title_bn.toLowerCase().includes(q)) ||
-          p.brand.toLowerCase().includes(q) ||
-          p.tags.some((t) => t.toLowerCase().includes(q)),
-      )
-      .slice(0, 6);
+  useEffect(() => {
+    if (!debouncedQuery) {
+      setMatchingProducts([]);
+      return;
+    }
+
+    const controller = new AbortController();
+    fetch(
+      `/api/products?q=${encodeURIComponent(debouncedQuery)}&limit=6`,
+      { signal: controller.signal, cache: "no-store" },
+    )
+      .then((res) => (res.ok ? res.json() : { products: [] }))
+      .then((data: { products?: Product[] }) => {
+        setMatchingProducts(Array.isArray(data.products) ? data.products : []);
+      })
+      .catch((err: unknown) => {
+        if (err instanceof DOMException && err.name === "AbortError") return;
+        setMatchingProducts([]);
+      });
+
+    return () => controller.abort();
   }, [debouncedQuery]);
 
   const handleSearch = (e: FormEvent<HTMLFormElement>) => {

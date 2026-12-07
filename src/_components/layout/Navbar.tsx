@@ -6,10 +6,11 @@ import { UserNavButton } from "@/_components/layout/UserNavButton";
 import { MobileNav } from "@/_components/layout/MobileNav";
 import { NavbarNav } from "@/_components/layout/NavbarNav";
 import { PackageSearch } from "lucide-react";
-import { categories } from "@/_data/categories";
+import { getCategories } from "@/lib/categories";
 import { servicesData } from "@/_data/services";
 
-export function Navbar() {
+export async function Navbar() {
+  const categories = await getCategories();
   const navigationGroups = [
     {
       title: "Categories",

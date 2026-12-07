@@ -1,13 +1,19 @@
-import { productsData } from '@/_data/products';
+import type { Product } from '@/_types';
+import { getProducts } from '@/lib/products';
 import { ProductCard } from '@/_components/cards/ProductCard';
 import { Container } from '@/_components/layout/Container';
 import Link from 'next/link';
 import { Zap, Clock, ArrowRight } from 'lucide-react';
 
-export function FlashDealsSection() {
-  const hotDeals = productsData
-    .filter((product) => product.regularPrice > product.price)
-    .slice(0, 6);
+export async function FlashDealsSection({ products }: { products?: Product[] }) {
+  const allProducts = products ?? (await getProducts());
+  const markedHot = allProducts.filter((product) => product.hotDeal);
+  const discounted = allProducts.filter(
+    (product) => !product.hotDeal && product.regularPrice > product.price,
+  );
+  const hotDeals = [...markedHot, ...discounted].slice(0, 6);
+
+  if (hotDeals.length === 0) return null;
 
   return (
     <section className="py-12 md:py-16 bg-card border-y border-border/80">

@@ -1,7 +1,8 @@
 import { Phone, Truck } from "lucide-react";
-import { siteConfig } from "@/_data/siteConfig";
+import { getSiteConfig } from "@/lib/siteConfig";
 
-export function TopBanner() {
+export async function TopBanner() {
+  const siteConfig = await getSiteConfig();
   return (
     <div className="hidden w-full bg-secondary py-2 text-xs text-secondary-foreground md:block">
       <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 xl:px-10 flex items-center justify-between gap-4">

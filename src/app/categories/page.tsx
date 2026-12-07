@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { categories } from "@/_data/categories";
+import { getCategoriesWithCounts } from "@/lib/categories";
+import { getProducts } from "@/lib/products";
 import { Container } from "@/_components/layout/Container";
 import { pageMetadata } from "@/_components/seo/metadata";
 import { CategoryImage } from "@/_components/categories/CategoryImage";
@@ -7,8 +8,10 @@ import { CategoryJsonLd } from "@/_components/categories/CategoryJsonLd";
 import { CategorySupport } from "@/_components/categories/CategorySupport";
 import { CategoriesHeader } from "@/_components/categories/CategoriesHeader";
 
+export const revalidate = 60;
+
 const description =
-  "Explore 12 mobile, audio, charging and everyday tech categories at Muhit Telecom in Hili, Dinajpur, with buying guides, listed products and enquiry options.";
+  "Explore mobile, audio, charging and everyday tech categories at Muhit Telecom in Hili, Dinajpur, with buying guides, listed products and enquiry options.";
 
 export const metadata = pageMetadata({
   title: "Shop Categories & Buying Guides | Muhit Telecom",
@@ -16,7 +19,10 @@ export const metadata = pageMetadata({
   path: "/categories",
 });
 
-export default function CategoriesPage() {
+export default async function CategoriesPage() {
+  const products = await getProducts();
+  const categories = await getCategoriesWithCounts(products);
+
   return (
     <div className="page-shell">
       <CategoryJsonLd

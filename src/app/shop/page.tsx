@@ -5,6 +5,8 @@ import { Container } from "@/_components/layout/Container";
 import { ShopContent } from "@/_components/sections/ShopContent";
 import { ShopHeader } from "@/_components/sections/ShopHeader";
 
+export const revalidate = 60;
+
 export const metadata: Metadata = pageMetadata({
   title: "Gadgets & Accessories | Muhit Telecom",
   description:
