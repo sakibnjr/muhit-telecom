@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { notFound } from "next/navigation";
-import { getCategories, getCategoryBySlug } from "@/lib/categories";
+import { getCategoryBySlug } from "@/lib/categories";
 import { categoryContent } from "@/_data/categoryContent";
 import { getProductsByCategory } from "@/lib/products";
 import { Container } from "@/_components/layout/Container";
@@ -19,13 +19,7 @@ interface Props {
   params: Promise<{ slug: string }>;
 }
 
-export const revalidate = 60;
-export const dynamicParams = true;
-
-export async function generateStaticParams() {
-  const list = await getCategories();
-  return list.map(({ slug }) => ({ slug }));
-}
+export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

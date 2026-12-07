@@ -15,7 +15,7 @@ import { RepairWorkflowSection } from "@/_components/sections/RepairWorkflowSect
 import { StoreLocationSection } from "@/_components/sections/StoreLocationSection";
 import { getProducts } from "@/lib/products";
 
-export const revalidate = 60;
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = pageMetadata({
   title: defaultTitle,
