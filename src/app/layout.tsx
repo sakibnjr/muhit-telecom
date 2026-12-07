@@ -12,6 +12,7 @@ import { HelpCtaSection } from "@/_components/sections/HelpCtaSection";
 import { CartDrawer } from "@/_components/layout/CartDrawer";
 import { WhatsAppFloating } from "@/_components/layout/WhatsAppFloating";
 import { BackToTop } from "@/_components/layout/BackToTop";
+import { ScrollToTop } from "@/_components/layout/ScrollToTop";
 import { MobileBottomNav } from "@/_components/layout/MobileBottomNav";
 import { RouteBreadcrumbs } from "@/_components/layout/RouteBreadcrumbs";
 import { LocalBusinessJsonLd } from "@/_components/seo/JsonLd";
@@ -84,6 +85,9 @@ export default async function RootLayout({
         <SiteConfigProvider config={siteConfig}>
           <AuthProvider>
             <CartProvider>
+              <Suspense fallback={null}>
+                <ScrollToTop />
+              </Suspense>
               <TopBanner />
               <Navbar />
               <main className="flex-1">

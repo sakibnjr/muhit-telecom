@@ -82,23 +82,6 @@ export function ProductDetailsTabs({ product }: { product: Product }) {
       <div className="p-5 sm:p-8">
         {activeTab === 'details' && (
           <div role="tabpanel" className="space-y-6">
-            {product.descriptionHtml ? (
-              <div
-                className="space-y-3 text-base leading-7 text-muted-foreground [&_h2]:mt-4 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-foreground [&_h3]:mt-3 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_a]:text-primary [&_a]:underline"
-                dangerouslySetInnerHTML={{ __html: product.descriptionHtml }}
-              />
-            ) : product.description.length > 0 ? (
-              <div className="space-y-3 text-base leading-7 text-muted-foreground">
-                {product.description.map((desc, i) => (
-                  <p key={i}>{desc}</p>
-                ))}
-              </div>
-            ) : (
-              <p className="text-sm text-muted-foreground">
-                No detailed description available for this product yet.
-              </p>
-            )}
-
             {product.features && product.features.length > 0 && (
               <div className="rounded-xl border border-border/70 bg-muted/30 p-4 sm:p-5">
                 <h3 className="mb-3 text-sm font-bold uppercase tracking-wider text-foreground">
@@ -116,6 +99,23 @@ export function ProductDetailsTabs({ product }: { product: Product }) {
                   ))}
                 </ul>
               </div>
+            )}
+
+            {product.descriptionHtml ? (
+              <div
+                className="space-y-3 text-base leading-7 text-muted-foreground [&_h2]:mt-4 [&_h2]:text-lg [&_h2]:font-bold [&_h2]:text-foreground [&_h3]:mt-3 [&_h3]:text-base [&_h3]:font-semibold [&_h3]:text-foreground [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:list-decimal [&_ol]:pl-5 [&_li]:my-1 [&_a]:text-primary [&_a]:underline"
+                dangerouslySetInnerHTML={{ __html: product.descriptionHtml }}
+              />
+            ) : product.description.length > 0 ? (
+              <div className="space-y-3 text-base leading-7 text-muted-foreground">
+                {product.description.map((desc, i) => (
+                  <p key={i}>{desc}</p>
+                ))}
+              </div>
+            ) : (
+              <p className="text-sm text-muted-foreground">
+                No detailed description available for this product yet.
+              </p>
             )}
           </div>
         )}
